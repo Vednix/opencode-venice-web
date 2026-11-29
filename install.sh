@@ -12,7 +12,7 @@
 #   ./install.sh --uninstall     remove code, service and the provider entry
 #   ./install.sh --uninstall --purge   ... and delete the stored session
 #
-#   curl -fsSL https://raw.githubusercontent.com/CanArslanDev/opencode-venice-web/main/install.sh | sh -s -- --default
+#   curl -fsSL https://raw.githubusercontent.com/Vednix/opencode-venice-web/main/install.sh | sh -s -- --default
 #
 # Environment:
 #   VENICE_WEB_INSTALL_DIR  where the code is copied   (default ~/.local/share/opencode-venice-web)
@@ -21,7 +21,7 @@
 #   OPENCODE_CONFIG         opencode.json to patch     (default ~/.config/opencode/opencode.json)
 set -eu
 
-REPO_URL="https://github.com/CanArslanDev/opencode-venice-web.git"
+REPO_URL="https://github.com/Vednix/opencode-venice-web.git"
 LABEL="ai.opencode.venice-web"
 
 XDG_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"

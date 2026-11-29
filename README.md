@@ -1,5 +1,7 @@
 # opencode-venice-web
 
+> This is a fork of [CanArslanDev/opencode-venice-web](https://github.com/CanArslanDev/opencode-venice-web) with the current free Venice models, per-model routing and measured context limits. Install from this repository: the commands in the original install the older version.
+
 **Use your venice.ai *web* subscription - the unlimited one - from OpenCode (or any OpenAI-compatible agent), without spending a cent of API credits.**
 
 Venice's API is metered: a Pro account includes only **$1/month** of API spend and the docs are explicit that "a paid subscription does not include free or unlimited API usage". The venice.ai **web app** is the opposite: text chat on the web models is unlimited on Pro and above.
@@ -25,7 +27,7 @@ OpenCode ──HTTP──> 127.0.0.1:3456  ──HTTPS + your session cookie─�
 ## Quick start
 
 ```sh
-git clone https://github.com/CanArslanDev/opencode-venice-web.git
+git clone https://github.com/Vednix/opencode-venice-web.git
 cd opencode-venice-web
 ./install.sh --default
 ```
@@ -70,7 +72,7 @@ If the proxy runs on another machine (a VM, a server) and OpenCode reaches it at
 Or without cloning:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/CanArslanDev/opencode-venice-web/main/install.sh | sh -s -- --default
+curl -fsSL https://raw.githubusercontent.com/Vednix/opencode-venice-web/main/install.sh | sh -s -- --default
 ```
 
 > The `raw.githubusercontent.com` shortcut only works while the repository is **public**. For a private repo, use the `git clone` flow above (or any mirror you control).
