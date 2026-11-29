@@ -1,6 +1,13 @@
 # opencode-venice-web
 
-> This is a fork of [CanArslanDev/opencode-venice-web](https://github.com/CanArslanDev/opencode-venice-web) with the current free Venice models, per-model routing and measured context limits. Install from this repository: the commands in the original install the older version.
+> [!IMPORTANT]
+> **This repository is archived. The project continues at [Vednix/venice-web-proxy](https://github.com/Vednix/venice-web-proxy)**, with the current free Venice models, measured context limits, an installer for servers (clients on other computers with an API key) and fixes made after this snapshot. Install and report issues there.
+>
+> ```sh
+> curl -fsSL https://raw.githubusercontent.com/Vednix/venice-web-proxy/main/install.sh | sh
+> ```
+>
+> An existing install from here updates in place: run the new installer and pick "Update".
 
 **Use your venice.ai *web* subscription - the unlimited one - from OpenCode (or any OpenAI-compatible agent), without spending a cent of API credits.**
 
@@ -27,8 +34,8 @@ OpenCode ──HTTP──> 127.0.0.1:3456  ──HTTPS + your session cookie─�
 ## Quick start
 
 ```sh
-git clone https://github.com/Vednix/opencode-venice-web.git
-cd opencode-venice-web
+git clone https://github.com/Vednix/venice-web-proxy.git
+cd venice-web-proxy
 ./install.sh --default
 ```
 
@@ -72,7 +79,7 @@ If the proxy runs on another machine (a VM, a server) and OpenCode reaches it at
 Or without cloning:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Vednix/opencode-venice-web/main/install.sh | sh -s -- --default
+curl -fsSL https://raw.githubusercontent.com/Vednix/venice-web-proxy/main/install.sh | sh -s -- --default
 ```
 
 > The `raw.githubusercontent.com` shortcut only works while the repository is **public**. For a private repo, use the `git clone` flow above (or any mirror you control).
