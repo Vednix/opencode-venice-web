@@ -8,9 +8,9 @@
  * answer or a tool call; those deltas are buffered and replayed in order. An SSE
  * keepalive comment bridges the silent stretches.
  */
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
-import { apiBase, chatRoute, debug, dumpFile, host, imageRoute, judgeEnabled, judgeModel, judgeTimeoutMs, port, providerID, reasoningOverride } from './config.mjs'
+import { apiBase, apiKey as configApiKey, chatRoute, debug, dumpFile, host, imageRoute, judgeEnabled, judgeModel, judgeTimeoutMs, port, providerID, reasoningOverride } from './config.mjs'
 import {
   applyFallback,
   buildJudgeRequest,
@@ -798,18 +798,42 @@ async function handleChat(req, res) {
   res.end()
 }
 
-export function createServer() {
+/** The key a request carries: `Authorization: Bearer <key>` (OpenAI clients) or `x-api-key`. */
+export function requestKey(headers) {
+  const bearer = /^Bearer\s+(.+)$/i.exec(headers?.authorization ?? '')?.[1]
+  return (bearer ?? headers?.['x-api-key'] ?? '').trim()
+}
+
+/** Constant-time check of a request's key against `expected`; any request passes when no key is set. */
+export function keyMatches(headers, expected) {
+  if (!expected) return true
+  const digest = (value) => createHash('sha256').update(String(value)).digest()
+  return timingSafeEqual(digest(requestKey(headers)), digest(expected))
+}
+
+/**
+ * @param {{ apiKey?: string | null }} [options] the key clients must send
+ *   (default: `VENICE_WEB_API_KEY` / `VENICE_WEB_API_KEY_FILE`); null = open
+ */
+export function createServer({ apiKey = configApiKey } = {}) {
   return async function handler(req, res) {
     const url = new URL(req.url, `http://${req.headers.host}`)
     try {
+      const allowed = keyMatches(req.headers, apiKey)
       if (req.method === 'GET' && (url.pathname === '/health' || url.pathname === '/')) {
         const session = await loadSession().catch(() => null)
+        // without the key, say only whether it is up: the account is the user's email
+        if (!allowed) return json(res, 200, { ok: !!session, auth: 'api key required' })
         return json(res, 200, {
           ok: !!session,
           account: session?.email ?? null,
           provider: providerID,
           models: Object.keys(MODELS).length,
         })
+      }
+
+      if (!allowed) {
+        return openaiError(res, 401, 'missing or wrong API key: send Authorization: Bearer <VENICE_WEB_API_KEY>', 'invalid_api_key')
       }
 
       if (req.method === 'GET' && (url.pathname === '/v1/models' || url.pathname === '/models')) {

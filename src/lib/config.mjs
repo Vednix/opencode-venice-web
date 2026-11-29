@@ -6,6 +6,7 @@
  */
 import path from 'node:path'
 import os from 'node:os'
+import { readFileSync } from 'node:fs'
 
 const home = os.homedir()
 
@@ -19,6 +20,27 @@ export const sessionFile = process.env.VENICE_WEB_SESSION ?? path.join(configDir
 
 export const host = process.env.VENICE_WEB_HOST ?? '127.0.0.1'
 export const port = Number(process.env.VENICE_WEB_PORT ?? 3456)
+
+/**
+ * Key every client must send (`Authorization: Bearer <key>` or `x-api-key`)
+ * when set: `VENICE_WEB_API_KEY`, or the first line of the file named by
+ * `VENICE_WEB_API_KEY_FILE` (keep it mode 600). Without it the proxy answers
+ * anyone who can reach `host`, which is fine on 127.0.0.1 and not on 0.0.0.0.
+ */
+export const apiKey = readApiKey(process.env)
+
+export function readApiKey(env) {
+  if (env.VENICE_WEB_API_KEY?.trim()) return env.VENICE_WEB_API_KEY.trim()
+  if (!env.VENICE_WEB_API_KEY_FILE) return null
+  try {
+    return readFileSync(env.VENICE_WEB_API_KEY_FILE, 'utf8').split(/\r?\n/)[0].trim() || null
+  } catch (error) {
+    throw new Error(`VENICE_WEB_API_KEY_FILE: ${error.message}`)
+  }
+}
+
+/** True for an address only this machine can reach. */
+export const isLoopback = (address) => ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(address) || /^127\./.test(address)
 
 /** Venice web backends (undocumented, used by venice.ai itself). */
 export const clerkBase = 'https://clerk.venice.ai'

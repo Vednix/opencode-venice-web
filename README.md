@@ -49,6 +49,24 @@ OpenCode reads the model list, the context limits and the input types from its o
 
 If the proxy runs on another machine (a VM, a server) and OpenCode reaches it at `http://<that-host>:3456/v1`, set the address once with `venice-web-sync --base-url http://<that-host>:3456/v1`; later syncs keep a base URL that does not point at this machine. The proxy then needs `VENICE_WEB_HOST=0.0.0.0` (or that host's address) to accept the connection.
 
+### A server without a browser (Debian, Ubuntu)
+
+1. Node 22 or newer (Debian 12 ships 18 and Debian 13 ships 20; NodeSource has 22), plus `curl` and `git`.
+2. `git clone` this repository and `cd` into it.
+3. Sign in **before** installing, with the cookie from a browser on another computer: open venice.ai signed in, press F12, Network tab, reload, pick a request to `clerk.venice.ai`, and copy the `__client=…` part of its `cookie` header and its whole `User-Agent` header. Then `node src/login.mjs --cookie "__client=…" --ua "…"`. Do not copy `session.json` from a machine whose proxy is running: the cookie rotates on use and two proxies sharing it can sign each other out.
+4. A key for the clients: `umask 077; node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))" > ~/.config/opencode/venice-web/api-key`.
+5. `./install.sh --no-sync` (add `--default` and drop `--no-sync` if OpenCode runs on this machine too), then `sudo loginctl enable-linger $USER` so the user service keeps running without a login session and after a reboot.
+6. `systemctl --user edit ai.opencode.venice-web` and add:
+
+   ```ini
+   [Service]
+   Environment=VENICE_WEB_HOST=0.0.0.0
+   Environment=VENICE_WEB_API_KEY_FILE=%h/.config/opencode/venice-web/api-key
+   ```
+
+   then `systemctl --user restart ai.opencode.venice-web` and check with `node ~/.local/share/opencode-venice-web/src/doctor.mjs`.
+7. On the client machine: OpenCode takes `venice-web-sync --base-url http://<server>:3456/v1 --api-key <key>`; other OpenAI-compatible clients (Codex and so on) use `http://<server>:3456/v1` as the base URL and the key as the API key.
+
 Or without cloning:
 
 ```sh
@@ -245,6 +263,8 @@ All environment variables are optional; the defaults are what the installer uses
 | `VENICE_WEB_SESSION` | `<config dir>/session.json` | session file path |
 | `VENICE_WEB_PORT` | `3456` | proxy port |
 | `VENICE_WEB_HOST` | `127.0.0.1` | proxy bind address |
+| `VENICE_WEB_API_KEY` | none | key every client must send (`Authorization: Bearer <key>` or `x-api-key`); set it whenever `VENICE_WEB_HOST` is not loopback |
+| `VENICE_WEB_API_KEY_FILE` | none | file whose first line is the key (keep it mode `600`); used when `VENICE_WEB_API_KEY` is empty |
 | `VENICE_WEB_DEBUG` | off | write every raw model reply to `<config dir>/debug.log` |
 | `VENICE_WEB_DUMP` | off | dump the last translated upstream request |
 | `VENICE_WEB_TRANSPORT` | `auto` | client for the inference host: `auto` (curl when installed), `curl`, `fetch` |
@@ -265,7 +285,7 @@ All environment variables are optional; the defaults are what the installer uses
 ## Security and privacy
 
 - The session file (`~/.config/opencode/venice-web/session.json`, mode `600`) holds your Clerk cookie - treat it like a login token, keep it out of git.
-- Only `clerk.venice.ai` and `outerface.venice.ai` are contacted (inference through the system `curl`; its headers go through a private `0600` file that is deleted as soon as curl has read it, so the token never appears in the process list); the proxy is bound to loopback by default. Anything that can reach it can use your Venice account, so do not expose the port publicly without thinking about it.
+- Only `clerk.venice.ai` and `outerface.venice.ai` are contacted (inference through the system `curl`; its headers go through a private `0600` file that is deleted as soon as curl has read it, so the token never appears in the process list); the proxy is bound to loopback by default. Anything that can reach it can use your Venice account: when it listens on another address, set `VENICE_WEB_API_KEY` (the proxy warns at start-up when it does not), and still keep the port off the public internet. Without the key `/health` only says whether the proxy is up, not which account it uses.
 - No password is stored (unlike password-based proxies). Logging out of venice.ai in the browser invalidates the cookie; `/out` from the browser plus a fresh login fixes it.
 - Requests leave your machine exactly as the web app would send them: same user agent, same headers, no extra telemetry.
 

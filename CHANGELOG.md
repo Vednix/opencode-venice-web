@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **API key for a proxy other machines can reach.** `VENICE_WEB_API_KEY` (or
+  `VENICE_WEB_API_KEY_FILE`, first line of a `600` file) makes every endpoint
+  ask for `Authorization: Bearer <key>` or `x-api-key` (constant-time compare,
+  401 `invalid_api_key` otherwise); a bare `/health` still answers but without
+  the account email. Before, `VENICE_WEB_HOST=0.0.0.0` let anyone on the
+  network use the Venice account and read its email. The proxy and the doctor
+  warn when the host is not loopback and no key is set. `sync --api-key`
+  writes the key into `opencode.json` and later syncs keep it; the smoke test
+  and the stress runner send it when the variable is set. README: setting up
+  a server without a browser.
+
 - **A series of tool images is numbered, and the newest are kept.** In a
   Codex edit loop (generate vN, `view_image` it, repeat) every picture lands
   in the last user message, so the model saw five images with nothing saying

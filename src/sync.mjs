@@ -8,10 +8,11 @@
  *   node src/sync.mjs --remove        # remove provider (and default if ours)
  *   node src/sync.mjs --config <path> # target another config file
  *   node src/sync.mjs --base-url <url> # proxy on another machine (kept on later syncs)
+ *   node src/sync.mjs --api-key <key>  # the proxy's VENICE_WEB_API_KEY (kept on later syncs)
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { chatRoute, opencodeConfig, port, providerID } from './lib/config.mjs'
+import { apiKey, chatRoute, opencodeConfig, port, providerID } from './lib/config.mjs'
 import { DEFAULT_MODEL, DEFAULT_SMALL_MODEL, MODEL_ALIASES, MODELS, openCodeModel, routeFor } from './lib/models.mjs'
 import { log, warn } from './lib/log.mjs'
 
@@ -42,6 +43,18 @@ function providerBaseURL(current, wanted) {
   return `http://127.0.0.1:${port}/v1`
 }
 
+/**
+ * `--api-key` wins; else this machine's VENICE_WEB_API_KEY (proxy and
+ * OpenCode on one machine); else a key written before is kept; else the
+ * placeholder the open proxy ignores.
+ */
+function providerApiKey(current, wanted) {
+  if (wanted) return wanted
+  if (apiKey) return apiKey
+  if (current && current !== providerID) return current
+  return providerID
+}
+
 const config = existsSync(configPath) ? JSON.parse(readFileSync(configPath, 'utf8')) : {}
 
 if (args.includes('--remove')) {
@@ -55,7 +68,7 @@ if (args.includes('--remove')) {
   config.provider[providerID] = {
     name: 'Venice Web (unlimited)',
     npm: '@ai-sdk/openai-compatible',
-    options: { baseURL, apiKey: providerID },
+    options: { baseURL, apiKey: providerApiKey(config.provider[providerID]?.options?.apiKey, flag('api-key')) },
     models: Object.fromEntries(
       Object.entries(MODELS).map(([id, model]) => [id, openCodeModel(model, routeFor(id, chatRoute))]),
     ),

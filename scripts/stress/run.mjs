@@ -32,7 +32,8 @@ const env = { ...process.env }
 if (baseURL) {
   const config = path.join(root, 'opencode.json')
   const provider = model.split('/')[0]
-  writeFileSync(config, JSON.stringify({ provider: { [provider]: { options: { baseURL } } } }))
+  const apiKey = process.env.VENICE_WEB_API_KEY?.trim()
+  writeFileSync(config, JSON.stringify({ provider: { [provider]: { options: { baseURL, ...(apiKey ? { apiKey } : {}) } } } }))
   env.OPENCODE_CONFIG = config
 }
 

@@ -31,6 +31,13 @@ const skip = (reason) => {
   process.exit(0)
 }
 
+// a proxy started with VENICE_WEB_API_KEY wants it on every request
+const key = process.env.VENICE_WEB_API_KEY?.trim()
+if (key) {
+  const plain = globalThis.fetch
+  globalThis.fetch = (url, init = {}) => plain(url, { ...init, headers: { ...init.headers, authorization: `Bearer ${key}` } })
+}
+
 const health = await fetch(`${base}/health`, { signal: AbortSignal.timeout(2500) })
   .then((response) => response.json())
   .catch(() => null)

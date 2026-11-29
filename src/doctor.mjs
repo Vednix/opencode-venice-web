@@ -6,7 +6,7 @@
  *   node src/doctor.mjs --fix    # also (re)generate the OpenCode provider entry
  */
 import { existsSync, readFileSync } from 'node:fs'
-import { chatRoute, host, opencodeConfig, port, providerID, sessionFile, transport } from './lib/config.mjs'
+import { apiKey, chatRoute, host, isLoopback, opencodeConfig, port, providerID, sessionFile, transport } from './lib/config.mjs'
 import { curlTlsArgs, findCurl } from './lib/curl.mjs'
 import { MODELS, configDrift, describeDrift, routeFor } from './lib/models.mjs'
 import { log, warn } from './lib/log.mjs'
@@ -50,12 +50,14 @@ async function main() {
   }
 
   try {
-    const response = await fetch(`http://${host}:${port}/health`, { signal: AbortSignal.timeout(3000) })
+    const response = await fetch(`http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}/health`, { headers: apiKey ? { authorization: `Bearer ${apiKey}` } : {}, signal: AbortSignal.timeout(3000) })
     const body = await response.json()
     check(response.ok && body.ok, `proxy on ${host}:${port}`, body.account ? `signed in as ${body.account}` : 'no account')
   } catch (error) {
     check(false, `proxy on ${host}:${port}`, `not reachable (${error.message}); start it or install the service`)
   }
+
+  check(!!apiKey || isLoopback(host), 'API key for a proxy other machines can reach', apiKey ? 'set' : isLoopback(host) ? 'not needed on loopback' : `listening on ${host} without VENICE_WEB_API_KEY: anyone on the network can use your account`)
 
   const configPath = opencodeConfig
   const configured = existsSync(configPath)

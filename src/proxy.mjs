@@ -11,7 +11,7 @@ import { createServer as createHttpServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import { createServer } from './lib/server.mjs'
 import { existsSync, readFileSync } from 'node:fs'
-import { chatRoute, host, opencodeConfig, port, providerID, requestTimeoutMs, sessionFile } from './lib/config.mjs'
+import { apiKey, chatRoute, host, isLoopback, opencodeConfig, port, providerID, requestTimeoutMs, sessionFile } from './lib/config.mjs'
 import { log, warn } from './lib/log.mjs'
 import { loadSession, mintToken } from './lib/venice.mjs'
 import { configDrift, describeDrift, modelIds, routeFor } from './lib/models.mjs'
@@ -53,6 +53,10 @@ http.on('request', (req, res) => {
 http.listen(port, host, async () => {
   log(`venice-web proxy on http://${host}:${port}/v1 - ${modelIds.length} free web models`)
   log(`session: ${sessionFile}`)
+  if (apiKey) log('API key required (Authorization: Bearer …)')
+  else if (!isLoopback(host)) {
+    warn(`listening on ${host} WITHOUT an API key: anyone who reaches this port uses your Venice account. Set VENICE_WEB_API_KEY (or VENICE_WEB_API_KEY_FILE) and restart.`)
+  }
   checkOpenCodeConfig()
   const session = await loadSession().catch((error) => {
     warn('could not read the session:', error.message)

@@ -53,6 +53,8 @@ function runSync(config, ...args) {
     const env = { ...process.env }
     delete env.VENICE_WEB_PORT
     delete env.VENICE_WEB_CHAT_ROUTE
+    delete env.VENICE_WEB_API_KEY
+    delete env.VENICE_WEB_API_KEY_FILE
     const run = spawnSync(process.execPath, [syncScript, '--config', file, ...args], { encoding: 'utf8', env })
     assert.equal(run.status, 0, run.stderr)
     return { written: JSON.parse(readFileSync(file, 'utf8')), output: run.stdout + run.stderr }
@@ -81,4 +83,12 @@ test('sync: keeps a base URL pointing at another machine, --base-url replaces it
   const replaced = runSync(remote, '--base-url', 'http://10.0.0.5:4000/v1')
   assert.equal(replaced.written.provider['venice-web'].options.baseURL, 'http://10.0.0.5:4000/v1')
   assert.equal(runSync(null).written.provider['venice-web'].options.baseURL, 'http://127.0.0.1:3456/v1')
+})
+
+test('sync: --api-key writes the proxy key and later syncs keep it; none gives the placeholder', () => {
+  const keyed = runSync(null, '--api-key', 'k-123').written
+  assert.equal(keyed.provider['venice-web'].options.apiKey, 'k-123')
+  assert.equal(runSync(keyed).written.provider['venice-web'].options.apiKey, 'k-123')
+  assert.equal(runSync(keyed, '--api-key', 'k-456').written.provider['venice-web'].options.apiKey, 'k-456')
+  assert.equal(runSync(null).written.provider['venice-web'].options.apiKey, 'venice-web')
 })
